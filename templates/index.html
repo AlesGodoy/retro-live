@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>{{ title }}</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script defer src="/static/app.js"></script>
+</head>
+
+<body data-presenter="{{ '1' if presenter else '0' }}">
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">BBVA</div>
+      <div>
+        <div class="title">{{ title }}</div>
+        <div class="subtitle" id="phaseName">Cargando…</div>
+      </div>
+    </div>
+
+    <div class="right">
+      <button class="btn ghost" id="downloadPdfBtn" title="Descargar evidencias en PDF">📄 PDF</button>
+      <button class="btn" id="openFacilitatorBtn">Facilitadora</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="card progressCard hidden" id="progressCard">
+      <div class="progressTop">
+        <div class="muted tiny">Progreso</div>
+        <div class="muted tiny" id="progressText">—</div>
+      </div>
+      <div class="progressBar">
+        <div class="progressFill" id="progressFill"></div>
+      </div>
+      <div class="progressSteps" id="progressSteps"></div>
+    </section>
+
+    <section class="card" id="joinCard">
+      <div class="h2">Ingresá a la retro</div>
+      <p class="muted">Anónimo. Solo se guarda tu cohorte (2025 / antes) y tu equipo para adaptar dinámicas.</p>
+
+      <label class="label">Alias (solo lo ves vos)</label>
+      <input class="input" id="nameInput" placeholder="Ej: Ale" maxlength="40" />
+
+      <label class="label">Antigüedad (anónimo)</label>
+      <select class="input" id="cohortSelect">
+        <option value="">Seleccioná…</option>
+        <option value="in_2025">Ingresé en 2025</option>
+        <option value="before_2025">Ingresé antes del 2025</option>
+      </select>
+
+      <label class="label">Equipo</label>
+      <select class="input" id="teamSelect">
+        <option value="">Seleccioná…</option>
+        <option value="Modelos">Modelos</option>
+        <option value="Parámetros">Parámetros</option>
+        <option value="Data">Data</option>
+      </select>
+
+      <div class="row gap" style="margin-top:12px">
+        <button class="btn" id="joinBtn">Entrar</button>
+      </div>
+
+      <p class="tiny muted" id="joinHint"></p>
+    </section>
+
+    <section class="card hidden" id="stageCard">
+      <div class="row space">
+        <div>
+          <div class="h2" id="stageTitle">Dinámica</div>
+          <div class="muted" id="stageHelp"></div>
+        </div>
+        <div class="pill" id="livePill">● En vivo</div>
+      </div>
+
+      <div id="captureArea" class="capture">
+
+        <div id="view_timeline" class="view hidden">
+          <div class="split">
+            <div class="panel inputPanel" id="timelineInputPanel">
+              <div class="h3">Tu Post-it (anónimo)</div>
+
+              <label class="label">Mes en que ingresaste</label>
+              <select class="input" id="timelineMonth">
+                <option value="">Seleccioná…</option>
+                <option value="1">Enero</option><option value="2">Febrero</option><option value="3">Marzo</option>
+                <option value="4">Abril</option><option value="5">Mayo</option><option value="6">Junio</option>
+                <option value="7">Julio</option><option value="8">Agosto</option><option value="9">Septiembre</option>
+                <option value="10">Octubre</option><option value="11">Noviembre</option><option value="12">Diciembre</option>
+              </select>
+
+              <label class="label">🟢 Momento positivo (corto)</label>
+              <input class="input" id="timelineGreen" maxlength="140" />
+
+              <label class="label">🔴 Momento difícil (corto)</label>
+              <input class="input" id="timelineRed" maxlength="140" />
+
+              <button class="btn" id="timelineSubmitBtn">Enviar (1 vez)</button>
+              <p class="tiny muted" id="timelineStatus"></p>
+              <p class="tiny muted" id="timelineVeteranHint" style="display:none;">
+                Esta dinámica la completan quienes ingresaron en 2025. Vos solo ves resultados.
+              </p>
+            </div>
+
+            <div class="panel">
+              <div class="h3">Tablero del año</div>
+              <div class="timeline" id="timelineBoard"></div>
+              <p class="tiny muted">Tip: buscá patrones (zonas rojas/verdes).</p>
+            </div>
+          </div>
+        </div>
+
+        <div id="view_veterans_value" class="view hidden">
+          <div class="split">
+            <div class="panel inputPanel">
+              <div class="h3" id="veteransPromptTitle">Aportes</div>
+              <p class="muted" id="veteransPromptText"></p>
+
+              <label class="label">Respuesta (corta)</label>
+              <textarea class="input" id="veteransText" rows="4" maxlength="220"></textarea>
+
+              <button class="btn" id="veteransSubmitBtn">Enviar (1 vez)</button>
+              <p class="tiny muted" id="veteransStatus"></p>
+            </div>
+
+            <div class="panel">
+              <div class="row space">
+                <div class="h3">Aportes en vivo</div>
+                <div class="muted tiny" id="veteransCounts">—</div>
+              </div>
+              <div id="veteransBoard" class="board"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="view_radar" class="view hidden">
+          <div class="split">
+            <div class="panel inputPanel">
+              <div class="h3">Votá 1 a 5 (anónimo)</div>
+              <div id="radarForm"></div>
+              <button class="btn" id="radarVoteBtn">Votar (1 vez)</button>
+              <p class="tiny muted" id="radarStatus"></p>
+            </div>
+
+            <div class="panel">
+              <div class="h3">Promedios del equipo</div>
+              <div class="radarSummary" id="radarSummary"></div>
+              <p class="tiny muted">Se actualiza en tiempo real.</p>
+            </div>
+          </div>
+        </div>
+
+        <div id="view_future_tweet" class="view hidden">
+          <div class="split">
+            <div class="panel inputPanel">
+              <div class="h3">Tweet de tu equipo</div>
+              <div class="muted tiny" id="tweetTeamFixed">—</div>
+
+              <label class="label">Tweet (máx 200)</label>
+              <textarea class="input" id="tweetText" rows="4" maxlength="200"></textarea>
+
+              <label class="label">Hashtag creativo</label>
+              <input class="input" id="tweetHashtag" maxlength="40" placeholder="#NuevoImpulso" />
+
+              <button class="btn" id="tweetSubmitBtn">Guardar</button>
+              <p class="tiny muted" id="tweetStatus"></p>
+
+              <hr class="sep" />
+
+              <div class="h3">Votá el hashtag ganador (anónimo)</div>
+              <div id="tweetVotePanel"></div>
+              <button class="btn" id="tweetVoteBtn">Votar (1 vez)</button>
+              <p class="tiny muted" id="tweetVoteStatus"></p>
+            </div>
+
+            <div class="panel">
+              <div class="h3">Tweets por equipo</div>
+              <div id="tweetBoard"></div>
+              <div class="winner" id="tweetWinner"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="view_menti_year" class="view hidden">
+          <div class="split">
+            <div class="panel inputPanel">
+              <div class="h3">Mentimenter: palabras del año</div>
+              <p class="muted">Escribí palabras/frasas cortas que identifiquen el año del equipo.</p>
+
+              <label class="label">Palabra o frase corta</label>
+              <input class="input" id="yearWord" maxlength="40" />
+
+              <button class="btn" id="yearSendBtn">Enviar</button>
+              <p class="tiny muted">Podés enviar varias.</p>
+            </div>
+
+            <div class="panel">
+              <div class="h3">Nube en vivo</div>
+              <div id="wordCloud" class="cloud"></div>
+              <p class="tiny muted">Tamaño ∝ frecuencia.</p>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <div class="modal hidden" id="facModal">
+      <div class="modalCard">
+        <div class="row space">
+          <div class="h2">Panel Facilitadora</div>
+          <button class="btn ghost" id="closeFacilitatorBtn">✕</button>
+        </div>
+
+        <label class="label">PIN</label>
+        <input class="input" id="pinInput" type="password" placeholder="PIN" />
+
+        <div class="row gap" style="margin-top:10px">
+          <button class="btn ghost" id="checkPinBtn">Validar PIN</button>
+          <label class="chip" style="margin-left:auto">
+            <input type="checkbox" id="presenterToggle">
+            <span>Modo Presentación (solo resultados)</span>
+          </label>
+        </div>
+
+        <div class="row gap" style="margin-top:10px">
+          <button class="btn ghost" id="prevBtn" disabled>← Anterior</button>
+          <button class="btn" id="nextBtn" disabled>Siguiente → (con foto)</button>
+        </div>
+
+        <div class="row gap" style="margin-top:10px">
+          <button class="btn danger" id="resetBtn" disabled>Reset (borra todo)</button>
+        </div>
+
+        <p class="tiny muted" id="facStatus"></p>
+        <p class="tiny muted">“Siguiente” guarda una captura antes de cambiar la dinámica.</p>
+      </div>
+    </div>
+  </main>
+</body>
+</html>
